@@ -13,6 +13,10 @@ context.properties = {
 }
 ```
 
+### Zero Estalos / Pops ao Acordar o Áudio + Prioridade Realtime
+* **WirePlumber (`~/.config/wireplumber/wireplumber.conf.d/52-disable-suspend.conf`):** define `session.suspend-timeout-seconds = 0` para impedir que o headset/microfone USB entre em suspensão após 5s de silêncio.
+* **Limites Realtime:** usuário adicionado aos grupos `pipewire` e `gamemode` (`sudo usermod -aG pipewire,gamemode "$USER"`), ativando `/etc/security/limits.d/25-pw-rlimits.conf` (`rtprio 95`, `nice -19`, `4 GiB memlock`) e `10-gamemode.conf` (`nice -10`).
+
 ---
 
 ## 2. GNOME 50 Responsivo em 160Hz
@@ -41,11 +45,8 @@ SystemMaxUse=200M
 
 ---
 
-## 4. Gaming (Steam / Proton)
+## 4. Gaming (Steam / Proton / Kernel 7.0 `ntsync`)
 
-* **`gamemode`** instalado (`apt install gamemode`).
-* Nas opções de inicialização dos jogos na Steam:
-  ```bash
-  gamemoderun %command%
-  ```
-* Combinado com **VRR 160Hz**, **ReBAR ativo**, **`preempt=full`** e **`kernel.split_lock_mitigate=0`**.
+* **`ntsync` (Kernel 7.0):** módulo carregado no boot (`/etc/modules-load.d/ntsync.conf`) com regra `/etc/udev/rules.d/99-ntsync.rules` (`MODE="0666"`) — sincronização NT nativa no kernel para Proton/Wine com menos overhead de CPU.
+* **`gamemode`** + **`mangohud`** instalados (`gamemoderun %command%` ou `MANGOHUD=1 gamemoderun %command%`).
+* Combinado com **VRR 160Hz**, **ReBAR ativo**, **`preempt=full`**, **THP `defer+madvise`** e **`kernel.split_lock_mitigate=0`**.

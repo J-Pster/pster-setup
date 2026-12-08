@@ -25,10 +25,12 @@ sudo apt install -y git gh tmux fzf ripgrep fd-find bat eza zoxide jq starship
 
 ## 2. Runtimes, Containers & Virtualização
 
-* **Node.js:** gerenciado via `nvm` (Node 22 LTS + `npm` + `pnpm`)
+* **Node.js:** gerenciado via `nvm` (Node 22 LTS + `npm` + `pnpm`) + `NODE_OPTIONS=--max-old-space-size=8192` em `~/.config/environment.d/96-dev-perf.conf`
 * **Python:** `python3` (3.14 no Ubuntu 26.04)
-* **Rust:** `rustup` (`rustc` + `cargo`)
-* **Containers:** `Docker`
+* **Rust:** `rustup` (`rustc` + `cargo`) acelerado com **`mold`** + **`sccache`** em `~/.cargo/config.toml` (`configs/cargo-config.toml`)
+* **Git (repos grandes):** `feature.manyFiles=true` (index v4 + `untrackedCache`), `fetch.parallel=0`, `fetch.writeCommitGraph=true`
+* **Containers:** `Docker` com rotação de logs (`10m` × 3), `live-restore: true`, `mtu: 1420` (alinhado com VPN) e pools `/24` (`configs/docker-daemon.json`)
+* **DNS:** `systemd-resolved` com DoT + `StaleRetentionSec=1d`
 * **Virtualização:** `virt-manager` (KVM/QEMU)
 
 ---

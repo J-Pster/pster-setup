@@ -30,15 +30,22 @@ Em vez de digitar uma passphrase longa toda vez que liga o PC, o volume LUKS2 é
    sudo systemd-cryptenroll --fido2-device=auto /dev/nvmeXpY
    ```
    *(Opcional: adicionar `--fido2-with-client-pin=yes` se quiser exigir PIN além do toque, ou `--fido2-with-user-presence=yes` para exigir toque físico.)*
-3. **Atualizar `/etc/crypttab`** para incluir `fido2-device=auto` nas opções do volume:
+3. **Atualizar `/etc/crypttab`** para incluir `fido2-device=auto` e as flags de performance para NVMe (`no-read-workqueue,no-write-workqueue,discard`):
    ```text
-   dm_crypt-0 UUID=<UUID-DA-PARTICAO-LUKS> none luks,fido2-device=auto
+   dm_crypt-0 UUID=<UUID-DA-PARTICAO-LUKS> none luks,fido2-device=auto,no-read-workqueue,no-write-workqueue,discard
    ```
-4. **Regenerar o initramfs** para incluir o suporte FIDO2 no boot:
+   * `no-read-workqueue,no-write-workqueue`: elimina filas assíncronas `kworker` no `dm-crypt`, aumentando IOPS e reduzindo latência em NVMe.
+   * `discard`: libera TRIM ponta a ponta através do volume criptografado para o `fstrim.timer` realmente alcançar o SSD.
+4. **Regenerar o initramfs** para embutir o novo `/etc/crypttab` e suporte FIDO2 no boot (no Ubuntu 26.04 com `dracut`):
    ```bash
-   sudo update-initramfs -u -k all
+   sudo dracut --force "/boot/initrd.img-$(uname -r)" "$(uname -r)"
    ```
-5. **Sempre mantenha uma passphrase de recuperação** registrada em outro slot (`sudo cryptsetup luksDump /dev/nvmeXpY` para conferir os keyslots ativos).
+5. **Liberar blocos reservados do ext4** (5% → 1%, recupera ~37 GB num disco de 1 TB):
+   ```bash
+   sudo tune2fs -m 1 /dev/mapper/ubuntu--vg-ubuntu--lv
+   ```
+6. **Reaver 2 GB de RAM e acelerar boot:** desativar `kdump-tools` (remove `crashkernel=2048M`) e `NetworkManager-wait-online.service` (~7.5s a menos no boot).
+7. **Sempre mantenha uma passphrase de recuperação** registrada em outro slot (`sudo cryptsetup luksDump /dev/nvmeXpY` para conferir os keyslots ativos).
 
 ---
 

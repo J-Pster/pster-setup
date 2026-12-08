@@ -1,0 +1,16 @@
+{
+  "ip": "127.0.0.1",
+  "log-driver": "json-file",
+  "log-opts": {
+    "max-size": "10m",
+    "max-file": "3"
+  },
+  "live-restore": true,
+  "mtu": 1420,
+  "default-address-pools": [
+    {
+      "base": "172.20.0.0/14",
+      "size": 24
+    }
+  ]
+}
