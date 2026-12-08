@@ -1,29 +1,41 @@
-# pster-linux-otimizations
+# pster-setup
 
-Coleção de otimizações práticas, documentadas e reproduzíveis para desktop Linux focado em **fluidez (160Hz + VRR)**, **baixa latência**, **nitidez de fontes em monitores mistos (100% + 4K 150% vertical)** e **produtividade para dev + gaming**.
+Documentação viva e scripts reproduzíveis do meu setup desktop no **Ubuntu 26.04 LTS** — cobrindo criptografia de disco (LUKS2 + FIDO2/YubiKey), boot instantâneo, otimizações de kernel/GPU/memória/NVMe, nitidez de fontes em monitores mistos (100% + 4K 150% vertical), áudio PipeWire, GNOME 50 e stack completa de desenvolvimento e gaming.
 
-Sem placebo: cada ajuste aqui foi validado na prática e vem com script idempotente, explicação técnica e forma simples de reverter.
+Feito para servir tanto como referência pública quanto como guia pessoal para recriar este PC do zero no futuro (sem nenhum segredo, chave, serial ou identificador sensível).
 
 ---
 
-## Hardware & Stack de Referência
+## Hardware & Sistema
 
 | Componente | Spec |
 | :--- | :--- |
-| **OS** | Ubuntu 26.04 LTS (GNOME 50 Wayland) |
-| **Kernel** | Linux 7.0 (`amd-pstate-epp`, MGLRU, `CONFIG_PREEMPT_DYNAMIC`) |
+| **OS** | Ubuntu 26.04 LTS (*Resolute Raccoon*) — GNOME 50 Wayland |
+| **Kernel** | Linux 7.0 (`amd-pstate-epp`, MGLRU, `preempt=full`, `pcie_aspm.policy=performance`) |
 | **CPU** | AMD Ryzen 7 5700X3D (8C/16T) |
-| **GPU** | NVIDIA GeForce RTX 4070 SUPER (`nvidia-open`, ReBAR 16 GB) |
+| **GPU** | NVIDIA GeForce RTX 4070 SUPER (`nvidia-open`, ReBAR 16 GB, NVDEC VA-API) |
 | **RAM** | 84 GB + ZRAM 4 GB (`zstd`) |
-| **Armazenamento** | 2× NVMe (Kingston KC3000 2 TB + WD_BLACK SN770 1 TB) |
+| **Armazenamento** | 2× NVMe — WD_BLACK SN770 1 TB (sistema, LUKS2 + LVM) + Kingston KC3000 2 TB (LUKS2) |
+| **Criptografia** | Full-disk encryption LUKS2 + desbloqueio via chave FIDO2/YubiKey (`fido2-device=auto`) + fallback por passphrase |
 | **Monitores** | LG UltraWide 34" 3440×1440 @ 160Hz VRR (100%) + AOC 27" 4K @ 60Hz vertical (150%) + HUD secundário 960×640 |
+
+---
+
+## Guias de Referência (`docs/`)
+
+1. **[Criptografia de Disco & Boot](docs/disk-encryption-and-boot.md)** — Particionamento LUKS2 + LVM, desbloqueio com FIDO2/YubiKey (`systemd-cryptenroll`), GRUB instant boot e USB sem autosuspend.
+2. **[Kernel, Memória, NVMe & Rede](docs/kernel-memory-network.md)** — `preempt=full`, `pcie_aspm=performance`, ZRAM `zstd` (`page-cluster=0`), `dirty_bytes`, `noatime`, `inotify`, `split_lock_mitigate=0`, TCP `BBR` + `fq` + `fastopen` + buffers de 16 MB.
+3. **[Telas, Fontes, Wayland & GPU](docs/display-fonts-wayland.md)** — Matemática de PPI (100% + 4K 150% vertical), `grayscale` + *FreeType stem darkening*, `Inter`/`Carlito`/`Caladea`/`JetBrainsMono`, Wayland nativo (Brave, Electron, Qt, GTK4 Vulkan, Flatpak), NVDEC e VRR 160Hz.
+4. **[Áudio, GNOME 50 & UX](docs/audio-desktop-ux.md)** — PipeWire multi-rate (`44.1 / 48 / 88.2 / 96 kHz`), `filter-chain`, teclado ágil, perfil `performance`, `journald` em 200 MB e GameMode.
+5. **[Extensões GNOME & Workflow](docs/gnome-extensions-and-workflow.md)** — Extensões instaladas, ajustes anti-stutter em 160Hz e workflow multimonitor.
+6. **[Stack de Dev, CLIs & Apps](docs/dev-stack-and-apps.md)** — Ferramentas de terminal, runtimes, IDEs, Flatpaks, serviços de usuário e checklist de instalação limpa.
 
 ---
 
 ## Estrutura do Repositório
 
 ```text
-pster-linux-otimizations/
+pster-setup/
 ├── README.md
 ├── configs/
 │   ├── 10-rates.conf                    # PipeWire multi-rate (44.1 / 48 / 88.2 / 96 kHz)
@@ -32,17 +44,21 @@ pster-linux-otimizations/
 │   ├── 95-wayland-gpu.conf              # NVDEC VA-API + Qt Wayland + GTK4 Vulkan
 │   ├── 99-bbr.conf                      # TCP BBR + fq + no slow start after idle
 │   ├── 99-desktop-responsiveness.conf   # ZRAM, dirty_bytes, nmi_watchdog, TCP fastopen/buffers
+│   ├── 99-instant-boot.cfg              # GRUB sem delay (timeout 0, sem os-prober)
 │   ├── 99-splitlock.conf                # Split-lock mitigate off (gaming/Proton)
 │   ├── fonts.conf                       # Fontconfig grayscale + Inter + fallbacks limpos
 │   ├── journald-size.conf               # Limite de 200 MB para logs do systemd
 │   └── zram-generator.conf              # Swap comprimida na RAM (zstd, prioridade 100)
 ├── docs/
-│   ├── audio-desktop-ux.md              # PipeWire, GNOME 50, teclado, extensões, GameMode
-│   ├── display-fonts-wayland.md         # Matemática PPI, grayscale vs RGB vertical, VRR, Wayland
-│   └── kernel-memory-network.md         # Kernel preempt=full, MGLRU, ZRAM, NVMe, TCP BBR
+│   ├── audio-desktop-ux.md
+│   ├── dev-stack-and-apps.md
+│   ├── disk-encryption-and-boot.md
+│   ├── display-fonts-wayland.md
+│   ├── gnome-extensions-and-workflow.md
+│   └── kernel-memory-network.md
 └── scripts/
     ├── audit.sh                         # Diagnóstico read-only do estado atual do sistema
-    ├── 01-sysctl-and-zram.sh            # Kernel sysctl + ZRAM + limites dev/rede
+    ├── 01-sysctl-and-zram.sh            # Kernel sysctl + ZRAM + gamemode
     ├── 02-fonts-and-wayland.sh          # Fontes, fontconfig, environment.d, Brave, Flatpak, VA-API
     ├── 03-gnome-and-ux.sh               # Perfil performance, teclado, limpeza, Alt+Tab, Vitals
     ├── 04-pipewire-and-journald.sh      # PipeWire multi-rate + cap do journald
@@ -52,36 +68,17 @@ pster-linux-otimizations/
 
 ---
 
-## Como Usar
+## Como Reproduzir em um PC Novo
 
-### 1. Auditar o estado atual (somente leitura)
 ```bash
+git clone https://github.com/J-Pster/pster-setup.git
+cd pster-setup
+
+# 1. Ver estado atual do sistema (somente leitura)
 ./scripts/audit.sh
-```
 
-### 2. Aplicar módulos individualmente
-```bash
-./scripts/01-sysctl-and-zram.sh
-./scripts/02-fonts-and-wayland.sh
-./scripts/03-gnome-and-ux.sh
-./scripts/04-pipewire-and-journald.sh
-./scripts/05-grub-and-nvme.sh   # faz backup de /etc/fstab e /etc/default/grub antes
-```
-
-### 3. Ou aplicar tudo de uma vez
-```bash
+# 2. Aplicar todas as otimizações (ou rodar cada script individualmente)
 ./scripts/apply-all.sh
 ```
 
-> **Nota:** Mudanças de GRUB (`preempt=full`, `pcie_aspm.policy=performance`) e variáveis de sessão em `~/.config/environment.d/` entram em vigor após reiniciar o PC.
-
----
-
-## Resumo dos Principais Ganhos
-
-* **Fluidez em 160Hz:** `preempt=full`, `powerprofilesctl performance`, `VRR`, `GSK_RENDERER=vulkan`, `kernel.nmi_watchdog=0`, `pcie_aspm.policy=performance`, `Vitals` com polling de 4s.
-* **Memória e I/O sem engasgos:** ZRAM 4 GB (`zstd`) com `vm.page-cluster=0`, `vm.watermark_boost_factor=0`, `vm.compaction_proactiveness=0`, `vm.dirty_bytes=256 MB`, NVMe em `noatime`, `journald` limitado a 200 MB.
-* **Nitidez em monitores mistos (100% + 4K 150% vertical):** `grayscale` + *FreeType stem darkening* (elimina *color fringing* no monitor rotacionado), `Inter` + `Carlito`/`Caladea` (Calibri/Cambria) + `JetBrainsMono Nerd Font`, Brave/Electron/Qt/Flatpak em Wayland nativo, NVDEC por hardware (`nvidia-vaapi-driver`).
-* **Áudio e Rede:** PipeWire multi-rate (`44.1 / 48 / 88.2 / 96 kHz` sem resampling), TCP `BBR` + `fq` + `tcp_fastopen=3` + `tcp_mtu_probing=1` + buffers de 16 MB.
-
-Veja os detalhes completos e comandos de reversão em [`docs/`](docs/).
+> **Nota:** Mudanças de GRUB (`preempt=full`, `pcie_aspm.policy=performance`), variáveis em `~/.config/environment.d/` e extensões recém-instaladas entram em vigor após reiniciar o PC.
