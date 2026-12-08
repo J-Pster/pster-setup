@@ -39,14 +39,20 @@ pster-setup/
 ├── README.md
 ├── configs/
 │   ├── 10-rates.conf                    # PipeWire multi-rate (44.1 / 48 / 88.2 / 96 kHz)
+│   ├── 52-disable-suspend.conf          # WirePlumber sem suspensão após 5s (zero estalos)
 │   ├── 60-dev-inotify.conf              # inotify watches/instances para IDEs e builds
 │   ├── 90-font-rendering.conf           # FreeType stem darkening + Electron Wayland
 │   ├── 95-wayland-gpu.conf              # NVDEC VA-API + Qt Wayland + GTK4 Vulkan
+│   ├── 96-dev-perf.conf                 # NODE_OPTIONS 8 GB V8 heap
 │   ├── 99-bbr.conf                      # TCP BBR + fq + no slow start after idle
 │   ├── 99-desktop-responsiveness.conf   # ZRAM, dirty_bytes, nmi_watchdog, TCP fastopen/buffers
 │   ├── 99-instant-boot.cfg              # GRUB sem delay (timeout 0, sem os-prober)
+│   ├── 99-ntsync.rules                  # Regra udev /dev/ntsync (Kernel 7.0 gaming)
 │   ├── 99-splitlock.conf                # Split-lock mitigate off (gaming/Proton)
-│   ├── fonts.conf                       # Fontconfig grayscale + Inter + fallbacks limpos
+│   ├── 99-thp-defrag.conf               # THP defrag=defer+madvise (menos micro-stutters)
+│   ├── cargo-config.toml                # Rust com linker mold + sccache
+│   ├── docker-daemon.json               # Rotação de logs, live-restore, MTU 1420, pools /24
+│   ├── fonts.conf                       # Fontconfig grayscale + Inter + JetBrainsMono + fallbacks
 │   ├── journald-size.conf               # Limite de 200 MB para logs do systemd
 │   └── zram-generator.conf              # Swap comprimida na RAM (zstd, prioridade 100)
 ├── docs/
@@ -58,11 +64,11 @@ pster-setup/
 │   └── kernel-memory-network.md
 └── scripts/
     ├── audit.sh                         # Diagnóstico read-only do estado atual do sistema
-    ├── 01-sysctl-and-zram.sh            # Kernel sysctl + ZRAM + gamemode
-    ├── 02-fonts-and-wayland.sh          # Fontes, fontconfig, environment.d, Brave, Flatpak, VA-API
+    ├── 01-sysctl-and-zram.sh            # Sysctl, ZRAM, THP, ntsync, grupos, Git, Rust, Docker
+    ├── 02-fonts-and-wayland.sh          # Fontes, GTK4 manual, Mutter, Wayland, VA-API, Brave, Flatpak
     ├── 03-gnome-and-ux.sh               # Perfil performance, teclado, limpeza, Alt+Tab, Vitals
-    ├── 04-pipewire-and-journald.sh      # PipeWire multi-rate + cap do journald
-    ├── 05-grub-and-nvme.sh              # preempt=full, pcie_aspm=performance, noatime (com backup)
+    ├── 04-pipewire-and-journald.sh      # PipeWire multi-rate, WirePlumber anti-pop e journald
+    ├── 05-grub-and-nvme.sh              # GRUB, fstab noatime, LUKS2 NVMe flags + dracut, ext4 1%, boot
     └── apply-all.sh                     # Executa tudo na ordem (com confirmação no GRUB/fstab)
 ```
 
